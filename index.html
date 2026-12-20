@@ -1,0 +1,1929 @@
+<<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Flippo - Red Social Lenticular</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & Space Grotesk -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['Space Grotesk', 'sans-serif'],
+                    },
+                    colors: {
+                        surface: '#0a0a0f',
+                        card: '#13131d',
+                        neonCyan: '#00f0ff',
+                        neonMagenta: '#ff007f',
+                        neonViolet: '#8b5cf6',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Estilos personalizados para el motor lenticular y pulido visual */
+        body {
+            background-color: #050508;
+            color: #f3f4f6;
+            overscroll-behavior-y: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* Scrollbar minimalista */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+
+        /* Contenedor de perspectiva 3D para las tarjetas */
+        .lenticular-stage {
+            perspective: 1100px;
+            touch-action: pan-y; /* Permite scroll vertical mientras detecta movimiento horizontal */
+        }
+
+        .lenticular-card {
+            transform-style: preserve-3d;
+            transition: transform 0.12s ease-out;
+            will-change: transform;
+        }
+
+        /* Efecto de brillo holográfico (specular sheen) */
+        .holo-sheen {
+            background-size: 260% 260%;
+            mix-blend-mode: screen;
+            pointer-events: none;
+            transition: opacity 0.15s ease;
+        }
+
+        /* Presets de Filtros Holográficos */
+        .holo-prism {
+            background: linear-gradient(
+                115deg,
+                transparent 10%,
+                rgba(255, 0, 127, 0.35) 26%,
+                rgba(255, 215, 0, 0.35) 38%,
+                rgba(0, 255, 170, 0.35) 50%,
+                rgba(0, 240, 255, 0.38) 62%,
+                rgba(139, 92, 246, 0.35) 74%,
+                transparent 90%
+            );
+            mix-blend-mode: color-dodge;
+        }
+
+        .holo-gold {
+            background: linear-gradient(
+                105deg,
+                transparent 15%,
+                rgba(245, 158, 11, 0.15) 32%,
+                rgba(253, 224, 71, 0.45) 48%,
+                rgba(255, 255, 255, 0.5) 52%,
+                rgba(217, 119, 6, 0.3) 66%,
+                transparent 85%
+            );
+            mix-blend-mode: screen;
+        }
+
+        .holo-cyber {
+            background:
+                repeating-linear-gradient(
+                    0deg,
+                    rgba(0, 240, 255, 0.08) 0px,
+                    rgba(0, 240, 255, 0.08) 2px,
+                    transparent 2px,
+                    transparent 5px
+                ),
+                linear-gradient(
+                    125deg,
+                    transparent 18%,
+                    rgba(0, 240, 255, 0.42) 38%,
+                    rgba(139, 92, 246, 0.35) 50%,
+                    rgba(255, 0, 127, 0.42) 62%,
+                    transparent 82%
+                );
+            mix-blend-mode: screen;
+        }
+
+        .holo-crystal {
+            background:
+                repeating-linear-gradient(
+                    45deg,
+                    rgba(255, 255, 255, 0.06) 0px,
+                    rgba(255, 255, 255, 0.06) 10px,
+                    transparent 10px,
+                    transparent 20px
+                ),
+                repeating-linear-gradient(
+                    -45deg,
+                    rgba(0, 240, 255, 0.08) 0px,
+                    rgba(0, 240, 255, 0.08) 12px,
+                    transparent 12px,
+                    transparent 24px
+                ),
+                linear-gradient(
+                    110deg,
+                    transparent 25%,
+                    rgba(255, 255, 255, 0.45) 50%,
+                    transparent 75%
+                );
+            mix-blend-mode: screen;
+        }
+
+        .holo-ribbed {
+            background:
+                repeating-linear-gradient(
+                    90deg,
+                    rgba(255, 255, 255, 0.1) 0px,
+                    rgba(255, 255, 255, 0.1) 1px,
+                    rgba(0, 0, 0, 0.22) 2px,
+                    rgba(0, 0, 0, 0.22) 4px
+                ),
+                linear-gradient(
+                    105deg,
+                    transparent 25%,
+                    rgba(255, 255, 255, 0.28) 50%,
+                    transparent 75%
+                );
+            mix-blend-mode: overlay;
+        }
+
+        /* Preset Tazo 90s: micro-ranuras lenticulares + bisel circular metálico + brillo prismático intenso */
+        .holo-tazo {
+            background:
+                repeating-linear-gradient(
+                    90deg,
+                    rgba(255, 255, 255, 0.16) 0px,
+                    rgba(255, 255, 255, 0.16) 1px,
+                    rgba(0, 0, 0, 0.26) 2px,
+                    rgba(0, 0, 0, 0.26) 3.5px
+                ),
+                radial-gradient(
+                    circle at 50% 50%,
+                    transparent 42%,
+                    rgba(255, 255, 255, 0.34) 44%,
+                    rgba(0, 0, 0, 0.42) 45.8%,
+                    rgba(255, 215, 0, 0.22) 47.2%,
+                    transparent 50%
+                ),
+                linear-gradient(
+                    118deg,
+                    transparent 4%,
+                    rgba(255, 0, 128, 0.55) 18%,
+                    rgba(255, 230, 0, 0.52) 32%,
+                    rgba(0, 255, 160, 0.52) 46%,
+                    rgba(0, 225, 255, 0.58) 60%,
+                    rgba(145, 70, 255, 0.52) 74%,
+                    transparent 92%
+                );
+            background-size: 100% 100%, 100% 100%, 280% 280%;
+            mix-blend-mode: color-dodge;
+            box-shadow: inset 0 0 28px rgba(0, 240, 255, 0.25), inset 0 0 12px rgba(255, 255, 255, 0.28);
+        }
+
+        .holo-none {
+            background: none !important;
+            opacity: 0 !important;
+        }
+
+        /* Textura sutil de plástico lenticular acanalado */
+        .lenticular-ridges {
+            background-image: repeating-linear-gradient(
+                90deg,
+                rgba(255, 255, 255, 0.14) 0px,
+                rgba(255, 255, 255, 0.14) 1px,
+                rgba(0, 0, 0, 0.28) 2px,
+                rgba(0, 0, 0, 0.28) 4px
+            );
+            pointer-events: none;
+        }
+
+        /* Máscara de franjas verticales para el modo Lenticular 3D */
+        .mode-stripes-mask {
+            --stripe-width: 4px;
+            -webkit-mask-image: repeating-linear-gradient(
+                90deg,
+                #000 0px,
+                #000 var(--stripe-width),
+                transparent var(--stripe-width),
+                transparent 8px
+            );
+            mask-image: repeating-linear-gradient(
+                90deg,
+                #000 0px,
+                #000 var(--stripe-width),
+                transparent var(--stripe-width),
+                transparent 8px
+            );
+        }
+
+        /* Animación de manos pegando la tarjeta (Like) */
+        @keyframes glueSnap {
+            0% { transform: scale(1); }
+            30% { transform: scale(0.92); }
+            65% { transform: scale(1.18); filter: drop-shadow(0 0 8px rgba(0, 240, 255, 0.85)); }
+            100% { transform: scale(1); }
+        }
+        .animate-glue {
+            animation: glueSnap 0.42s cubic-bezier(0.17, 0.89, 0.32, 1.49);
+        }
+
+        /* Animación de manos rompiendo la tarjeta (Dislike) */
+        @keyframes ripShake {
+            0% { transform: translateX(0) rotate(0deg); }
+            20% { transform: translateX(-3px) rotate(-6deg); }
+            45% { transform: translateX(3px) rotate(6deg); }
+            70% { transform: translateX(-2px) rotate(-3deg); }
+            100% { transform: translateX(0) rotate(0deg); }
+        }
+        .animate-rip {
+            animation: ripShake 0.4s ease-in-out;
+        }
+
+        .reaction-svg .half-left,
+        .reaction-svg .half-right {
+            transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+            transform-box: fill-box;
+            transform-origin: center;
+        }
+        .btn-rip.is-active .half-left {
+            transform: translate(-1.6px, 0.6px) rotate(-9deg);
+        }
+        .btn-rip.is-active .half-right {
+            transform: translate(1.6px, 0.6px) rotate(9deg);
+        }
+        .btn-glue.is-active .half-left {
+            transform: translateX(0.9px);
+        }
+        .btn-glue.is-active .half-right {
+            transform: translateX(-0.9px);
+        }
+
+        /* Gradiente animado para el logo */
+        .text-gradient-flippo {
+            background: linear-gradient(90deg, #00f0ff, #8b5cf6, #ff007f);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .bg-gradient-flippo {
+            background: linear-gradient(135deg, #00f0ff 0%, #8b5cf6 50%, #ff007f 100%);
+        }
+
+        /* Destello / etiqueta fugaz al flippear */
+        @keyframes flipBadgePop {
+            0% { opacity: 0; transform: translate(-50%, -50%) scale(0.75); }
+            25% { opacity: 1; transform: translate(-50%, -50%) scale(1.06); }
+            100% { opacity: 0; transform: translate(-50%, -62%) scale(0.95); }
+        }
+        .animate-flip-badge {
+            animation: flipBadgePop 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+    </style>
+</head>
+<body class="flex justify-center items-center min-h-screen sm:py-6 sm:px-4">
+
+    <!-- Marco móvil (En escritorio luce como una app centrada; en móvil es pantalla completa) -->
+    <div id="app-shell" class="relative w-full max-w-[430px] h-screen sm:h-[850px] bg-surface sm:rounded-[38px] sm:border-[6px] sm:border-[#1f1f2e] sm:shadow-[0_0_60px_rgba(0,240,255,0.12)] flex flex-col overflow-hidden">
+
+        <!-- ================= ENCABEZADO FIJO ================= -->
+        <header class="z-30 shrink-0 bg-surface/85 backdrop-blur-xl border-b border-white/10 px-4 pt-3 pb-2.5">
+            <div class="flex items-center justify-between gap-2">
+                <!-- Logo Flippo -->
+                <div class="flex items-center gap-2">
+                    <div class="w-8 h-8 rounded-xl bg-gradient-flippo flex items-center justify-center shadow-lg shadow-neonCyan/20">
+                        <svg class="w-5 h-5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M4 7h12a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2z"></path>
+                            <path d="M8 5h12a2 2 0 0 1 2 2v8"></path>
+                            <line x1="10" y1="7" x2="10" y2="19" stroke-dasharray="2 2"></line>
+                        </svg>
+                    </div>
+                    <span class="font-display font-bold text-2xl tracking-tight text-gradient-flippo">Flippo</span>
+                </div>
+
+                <!-- Controles superiores: Sonido y Sensor -->
+                <div class="flex items-center gap-1.5">
+                    <!-- Botón de Cuenta (Login / Registro) -->
+                    <button id="auth-btn" onclick="openAuthModal()" class="flex items-center gap-1 px-2.5 h-8 rounded-full border border-white/15 bg-white/5 text-[11px] font-semibold text-gray-200 hover:bg-white/10 transition-all active:scale-95">
+                        <span id="auth-btn-label">Entrar</span>
+                    </button>
+
+                    <!-- Botón de Sonido (Mute / Unmute) -->
+                    <button id="sound-toggle-btn" onclick="toggleSound()" aria-label="Activar o silenciar sonido" title="Sonido de flippeo" class="flex items-center justify-center w-8 h-8 rounded-full border border-neonCyan/30 bg-neonCyan/10 text-neonCyan hover:bg-neonCyan/20 transition-all active:scale-95">
+                        <svg id="sound-icon-on" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5z"/>
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M15.54 8.46a5 5 0 0 1 0 7.07M19.07 4.93a10 10 0 0 1 0 14.14"/>
+                        </svg>
+                        <svg id="sound-icon-off" class="w-4 h-4 hidden text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5z"/>
+                            <line x1="23" y1="9" x2="17" y2="15" stroke-linecap="round"/>
+                            <line x1="17" y1="9" x2="23" y2="15" stroke-linecap="round"/>
+                        </svg>
+                    </button>
+
+                    <!-- Botón de Sensor / Giroscopio -->
+                    <button id="sensor-toggle-btn" onclick="toggleGyroscope()" class="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border border-white/15 bg-white/5 hover:bg-white/10 transition-all active:scale-95">
+                        <span id="sensor-dot" class="w-2 h-2 rounded-full bg-gray-500"></span>
+                        <span id="sensor-label">Sensor OFF</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Selector de modo lenticular -->
+            <div class="mt-2.5 flex items-center gap-1.5 bg-white/5 p-1 rounded-xl border border-white/5">
+                <button onclick="setTransitionMode('fade')" data-mode="fade" class="mode-btn flex-1 py-1 text-[11px] font-semibold rounded-lg transition-all bg-gradient-to-r from-neonCyan/20 to-neonViolet/20 text-neonCyan border border-neonCyan/30">
+                    Clásico
+                </button>
+                <button onclick="setTransitionMode('stripes')" data-mode="stripes" class="mode-btn flex-1 py-1 text-[11px] font-semibold rounded-lg transition-all text-gray-400 hover:text-white border border-transparent">
+                    Lenticular 3D
+                </button>
+                <button onclick="setTransitionMode('wipe')" data-mode="wipe" class="mode-btn flex-1 py-1 text-[11px] font-semibold rounded-lg transition-all text-gray-400 hover:text-white border border-transparent">
+                    Barrido
+                </button>
+            </div>
+
+            <!-- Barra de Filtros Holográficos Globales -->
+            <div class="mt-2 flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+                <button onclick="setGlobalHoloFilter('prism')" data-holo="prism" class="holo-btn shrink-0 px-2.5 py-1 rounded-full text-[10px] font-semibold transition-all bg-neonCyan/20 text-neonCyan border border-neonCyan/40">
+                    Prisma Arcoíris
+                </button>
+                <button onclick="setGlobalHoloFilter('tazo')" data-holo="tazo" class="holo-btn shrink-0 px-2.5 py-1 rounded-full text-[10px] font-semibold transition-all bg-white/5 text-gray-400 border border-white/10 hover:text-white">
+                    Tazo 90s
+                </button>
+                <button onclick="setGlobalHoloFilter('gold')" data-holo="gold" class="holo-btn shrink-0 px-2.5 py-1 rounded-full text-[10px] font-semibold transition-all bg-white/5 text-gray-400 border border-white/10 hover:text-white">
+                    Oro Metálico
+                </button>
+                <button onclick="setGlobalHoloFilter('cyber')" data-holo="cyber" class="holo-btn shrink-0 px-2.5 py-1 rounded-full text-[10px] font-semibold transition-all bg-white/5 text-gray-400 border border-white/10 hover:text-white">
+                    Ciber Neón
+                </button>
+                <button onclick="setGlobalHoloFilter('crystal')" data-holo="crystal" class="holo-btn shrink-0 px-2.5 py-1 rounded-full text-[10px] font-semibold transition-all bg-white/5 text-gray-400 border border-white/10 hover:text-white">
+                    Cristal 3D
+                </button>
+                <button onclick="setGlobalHoloFilter('ribbed')" data-holo="ribbed" class="holo-btn shrink-0 px-2.5 py-1 rounded-full text-[10px] font-semibold transition-all bg-white/5 text-gray-400 border border-white/10 hover:text-white">
+                    Acanalado
+                </button>
+                <button onclick="setGlobalHoloFilter('none')" data-holo="none" class="holo-btn shrink-0 px-2.5 py-1 rounded-full text-[10px] font-semibold transition-all bg-white/5 text-gray-400 border border-white/10 hover:text-white">
+                    Sin filtro
+                </button>
+            </div>
+
+            <!-- Barra de Diagnóstico en Vivo del Sensor (visible cuando Sensor ON) -->
+            <div id="sensor-diagnostic-bar" class="hidden mt-2 px-3 py-1.5 rounded-xl bg-black/50 border border-neonCyan/30 flex flex-col gap-1.5 text-[10px]">
+                <div class="flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-1.5 min-w-0">
+                        <span id="diag-indicator" class="w-1.5 h-1.5 rounded-full bg-amber-400 shrink-0"></span>
+                        <span id="diag-status" class="text-gray-200 font-medium truncate">Calibrando...</span>
+                    </div>
+                    <span id="diag-angle" class="font-mono font-bold text-neonCyan shrink-0">--°</span>
+                </div>
+                <!-- Control manual de inclinación (aparece si el navegador bloquea el sensor) -->
+                <div id="diag-manual-tilt" class="hidden flex items-center gap-2 pt-0.5">
+                    <span class="text-[9px] text-neonCyan font-bold shrink-0">A</span>
+                    <input type="range" min="0" max="100" value="50" oninput="onManualTiltSlider(this.value)" class="w-full h-1.5 bg-white/15 rounded-lg appearance-none cursor-pointer accent-neonCyan">
+                    <span class="text-[9px] text-neonMagenta font-bold shrink-0">B</span>
+                </div>
+            </div>
+        </header>
+
+        <!-- ================= ÁREA PRINCIPAL (FEED / PERFIL) ================= -->
+        <main id="main-scroll" class="flex-1 overflow-y-auto no-scrollbar pb-24">
+
+            <!-- VISTA 1: FEED SOCIAL -->
+            <section id="view-feed" class="px-3 pt-3 space-y-5">
+                <!-- Banner sutil de ayuda -->
+                <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-2xl bg-gradient-to-r from-neonCyan/10 via-neonViolet/10 to-neonMagenta/10 border border-white/10 text-[11px] text-gray-300">
+                    <div class="flex items-center gap-2">
+                        <svg class="w-4 h-4 text-neonCyan shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" />
+                        </svg>
+                        <span>Desliza el cursor/dedo o <b>inclina tu celular</b> sobre cada foto.</span>
+                    </div>
+                </div>
+
+                <!-- Contenedor donde se inyectan las tarjetas -->
+                <div id="feed-container" class="space-y-5"></div>
+            </section>
+
+            <!-- VISTA 2: PERFIL -->
+            <section id="view-profile" class="hidden px-4 pt-5 pb-6">
+                <div class="flex flex-col items-center text-center">
+                    <div class="relative">
+                        <div class="w-22 h-22 p-1 rounded-full bg-gradient-flippo">
+                            <div class="w-20 h-20 rounded-full bg-card flex items-center justify-center text-3xl">
+                                🚀
+                            </div>
+                        </div>
+                        <span class="absolute bottom-0 right-0 w-6 h-6 rounded-full bg-neonCyan text-black flex items-center justify-center text-xs font-bold border-2 border-surface">✓</span>
+                    </div>
+                    <h2 class="mt-3 font-display font-bold text-xl text-white">Creador Flippo</h2>
+                    <p class="text-xs text-neonCyan font-medium">@tu_perfil</p>
+                    <p class="mt-2 text-xs text-gray-400 max-w-xs">Explorando el mundo en 2 ángulos. Sube tus fotos y juega con la inclinación.</p>
+
+                    <!-- Estadísticas -->
+                    <div class="mt-5 w-full grid grid-cols-3 gap-2 bg-card border border-white/10 rounded-2xl p-3">
+                        <div>
+                            <div id="profile-post-count" class="font-display font-bold text-lg text-white">0</div>
+                            <div class="text-[10px] text-gray-400 uppercase tracking-wider">Flippos</div>
+                        </div>
+                        <div class="border-x border-white/10">
+                            <div class="font-display font-bold text-lg text-white">1.4k</div>
+                            <div class="text-[10px] text-gray-400 uppercase tracking-wider">Seguidores</div>
+                        </div>
+                        <div>
+                            <div id="profile-likes-count" class="font-display font-bold text-lg text-neonMagenta">0</div>
+                            <div class="text-[10px] text-gray-400 uppercase tracking-wider">Likes</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mt-6 flex items-center justify-between mb-3">
+                    <h3 class="text-sm font-semibold text-white">Tus Flippos creados</h3>
+                    <button onclick="openCreatorModal()" class="text-xs font-semibold text-neonCyan hover:underline">+ Nuevo</button>
+                </div>
+
+                <!-- Cuadrícula de perfil -->
+                <div id="profile-grid" class="grid grid-cols-2 gap-2.5"></div>
+            </section>
+        </main>
+
+        <!-- ================= BARRA DE NAVEGACIÓN INFERIOR ================= -->
+        <nav class="absolute bottom-0 inset-x-0 z-30 h-[72px] bg-surface/90 backdrop-blur-xl border-t border-white/10 flex items-center justify-around px-6 pb-2">
+            <!-- Botón Feed -->
+            <button onclick="switchTab('feed')" id="nav-feed" class="flex flex-col items-center gap-1 text-neonCyan transition-colors p-2">
+                <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
+                </svg>
+                <span class="text-[10px] font-semibold">Feed</span>
+            </button>
+
+            <!-- Botón Central Prominente "+" (Crear Flippo) -->
+            <button onclick="openCreatorModal()" aria-label="Crear nuevo Flippo" class="relative -top-5 w-14 h-14 rounded-2xl bg-gradient-flippo text-white shadow-[0_0_25px_rgba(255,0,127,0.45)] flex items-center justify-center transition-transform active:scale-90 hover:scale-105 border-2 border-surface">
+                <svg class="w-7 h-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.8">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+                </svg>
+            </button>
+
+            <!-- Botón Perfil -->
+            <button onclick="switchTab('profile')" id="nav-profile" class="flex flex-col items-center gap-1 text-gray-500 hover:text-white transition-colors p-2">
+                <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                </svg>
+                <span class="text-[10px] font-semibold">Perfil</span>
+            </button>
+        </nav>
+
+        <!-- ================= MODAL CREADOR DE FLIPPOS ================= -->
+        <div id="creator-modal" class="hidden absolute inset-0 z-50 bg-surface/95 backdrop-blur-xl flex flex-col">
+            <div class="flex items-center justify-between px-4 py-3 border-b border-white/10">
+                <button onclick="closeCreatorModal()" class="text-sm text-gray-400 hover:text-white px-2 py-1">Cancelar</button>
+                <h2 class="font-display font-bold text-base text-white">Nuevo Flippo</h2>
+                <button onclick="publishFlippo()" class="text-sm font-bold text-neonCyan hover:text-white px-2 py-1">Publicar</button>
+            </div>
+
+            <div class="flex-1 overflow-y-auto no-scrollbar p-4 space-y-4">
+                <!-- Vista previa lenticular en vivo -->
+                <div>
+                    <div class="flex items-center justify-between mb-1.5">
+                        <span class="text-xs font-semibold text-gray-300">Vista previa interactiva</span>
+                        <span class="text-[10px] text-neonCyan">Mueve el cursor o inclina</span>
+                    </div>
+                    <div id="creator-preview-wrapper" class="lenticular-stage w-full aspect-[4/4.2] rounded-2xl overflow-hidden bg-card border border-white/10 relative">
+                        <div class="lenticular-card w-full h-full relative" data-id="preview" data-progress="0.5">
+                            <img id="preview-img-a" src="" alt="Cara A" class="absolute inset-0 w-full h-full object-cover select-none pointer-events-none">
+                            <img id="preview-img-b" src="" alt="Cara B" class="layer-b absolute inset-0 w-full h-full object-cover select-none pointer-events-none">
+                            <div class="ridges-overlay hidden lenticular-ridges absolute inset-0"></div>
+                            <div class="holo-sheen absolute inset-0 opacity-60"></div>
+                            <!-- Indicador A <-> B -->
+                            <div class="absolute bottom-3 inset-x-0 flex justify-center pointer-events-none">
+                                <div class="bg-black/65 backdrop-blur-md border border-white/15 rounded-full px-3 py-1 flex items-center gap-2 text-[10px] font-bold">
+                                    <span class="label-a text-neonCyan">A</span>
+                                    <div class="w-16 h-1 bg-white/20 rounded-full overflow-hidden relative">
+                                        <div class="progress-dot absolute top-0 bottom-0 w-4 bg-gradient-to-r from-neonCyan to-neonMagenta rounded-full" style="left: 40%"></div>
+                                    </div>
+                                    <span class="label-b text-neonMagenta">B</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Selectores de Imagen A y B -->
+                <div class="grid grid-cols-2 gap-3">
+                    <label class="cursor-pointer group">
+                        <input type="file" accept="image/*" class="hidden" onchange="handleImageUpload(event, 'A')">
+                        <div class="border-2 border-dashed border-neonCyan/40 group-hover:border-neonCyan bg-neonCyan/5 rounded-2xl p-3 flex flex-col items-center justify-center text-center transition-all h-24">
+                            <span class="text-xs font-bold text-neonCyan">CARGA CARA A</span>
+                            <span id="file-status-a" class="text-[10px] text-gray-400 mt-1">Toca para subir foto</span>
+                        </div>
+                    </label>
+                    <label class="cursor-pointer group">
+                        <input type="file" accept="image/*" class="hidden" onchange="handleImageUpload(event, 'B')">
+                        <div class="border-2 border-dashed border-neonMagenta/40 group-hover:border-neonMagenta bg-neonMagenta/5 rounded-2xl p-3 flex flex-col items-center justify-center text-center transition-all h-24">
+                            <span class="text-xs font-bold text-neonMagenta">CARGA CARA B</span>
+                            <span id="file-status-b" class="text-[10px] text-gray-400 mt-1">Toca para subir foto</span>
+                        </div>
+                    </label>
+                </div>
+
+                <!-- Descripción y etiquetas -->
+                <div class="space-y-3">
+                    <div>
+                        <label class="text-xs font-semibold text-gray-300 block mb-1">Descripción</label>
+                        <textarea id="creator-caption" rows="2" placeholder="Ej: Mi escritorio antes y después de programar..." class="w-full bg-card border border-white/10 rounded-xl px-3 py-2 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-neonCyan resize-none"></textarea>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <div>
+                            <label class="text-xs font-semibold text-gray-300 block mb-1">Etiqueta A (Izq)</label>
+                            <input id="creator-label-a" type="text" value="ANTES" maxlength="10" class="w-full bg-card border border-white/10 rounded-xl px-3 py-2 text-xs text-neonCyan font-semibold focus:outline-none focus:border-neonCyan">
+                        </div>
+                        <div>
+                            <label class="text-xs font-semibold text-gray-300 block mb-1">Etiqueta B (Der)</label>
+                            <input id="creator-label-b" type="text" value="DESPUÉS" maxlength="10" class="w-full bg-card border border-white/10 rounded-xl px-3 py-2 text-xs text-neonMagenta font-semibold focus:outline-none focus:border-neonMagenta">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="text-xs font-semibold text-gray-300 block mb-1">Categoría</label>
+                        <select id="creator-category" class="w-full bg-card border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-neonViolet">
+                            <option value="Antes / Después">Antes / Después</option>
+                            <option value="Realidad vs Expectativa">Realidad vs Expectativa</option>
+                            <option value="Día vs Noche">Día vs Noche</option>
+                            <option value="Arte / Boceto">Arte / Boceto</option>
+                            <option value="Humor / Meme">Humor / Meme</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="text-xs font-semibold text-gray-300 block mb-1">Filtro Holográfico</label>
+                        <select id="creator-holo" onchange="updateCreatorPreviewHolo(this.value)" class="w-full bg-card border border-white/10 rounded-xl px-3 py-2 text-xs text-neonCyan font-medium focus:outline-none focus:border-neonCyan">
+                            <option value="prism">Prisma Arcoíris (Rainbow Foil)</option>
+                            <option value="tazo">Tazo 90s (Lenticular Clásico)</option>
+                            <option value="gold">Oro Metálico (Gold Holo)</option>
+                            <option value="cyber">Ciber Neón (Cyber Chrome)</option>
+                            <option value="crystal">Cristal 3D (Diamond Glint)</option>
+                            <option value="ribbed">Lenticular Clásico (Acanalado)</option>
+                            <option value="none">Sin filtro (Limpio)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <button onclick="publishFlippo()" class="w-full py-3.5 rounded-2xl bg-gradient-flippo text-white font-display font-bold text-sm shadow-lg shadow-neonMagenta/25 active:scale-95 transition-transform">
+                    Publicar en Flippo
+                </button>
+            </div>
+        </div>
+
+        <!-- ================= MODAL DE COMENTARIOS ================= -->
+        <div id="comments-modal" class="hidden absolute inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-end">
+            <div class="w-full h-[65%] bg-card border-t border-white/15 rounded-t-3xl flex flex-col overflow-hidden">
+                <div class="flex items-center justify-between px-4 py-3 border-b border-white/10">
+                    <h3 class="font-display font-bold text-sm text-white">Comentarios</h3>
+                    <button onclick="closeCommentsModal()" class="w-7 h-7 rounded-full bg-white/10 flex items-center justify-center text-gray-300 hover:text-white">✕</button>
+                </div>
+                <div id="comments-list" class="flex-1 overflow-y-auto no-scrollbar p-4 space-y-3"></div>
+                <form onsubmit="submitComment(event)" class="p-3 border-t border-white/10 bg-surface flex items-center gap-2">
+                    <input id="comment-input" type="text" placeholder="Escribe un comentario..." required class="flex-1 bg-card border border-white/10 rounded-full px-4 py-2 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-neonCyan">
+                    <button type="submit" class="px-4 py-2 rounded-full bg-neonCyan text-black font-bold text-xs active:scale-95 transition-transform">Enviar</button>
+                </form>
+            </div>
+        </div>
+
+        <!-- ================= MODAL DE REGISTRO / LOGIN ================= -->
+        <div id="auth-modal" class="hidden absolute inset-0 z-50 bg-black/75 backdrop-blur-md flex items-center justify-center p-4">
+            <div class="w-full max-w-[340px] bg-card border border-white/15 rounded-3xl p-5 shadow-2xl">
+                <div class="flex items-center justify-between mb-4">
+                    <h3 id="auth-modal-title" class="font-display font-bold text-lg text-white">Iniciar sesión</h3>
+                    <button onclick="closeAuthModal()" class="w-7 h-7 rounded-full bg-white/10 flex items-center justify-center text-gray-300 hover:text-white">✕</button>
+                </div>
+                <form id="auth-form" onsubmit="submitAuthForm(event)" class="space-y-3">
+                    <div>
+                        <label class="text-[11px] font-semibold text-gray-300 block mb-1">Usuario</label>
+                        <input id="auth-username" type="text" placeholder="@tu_usuario" required class="w-full bg-surface border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-neonCyan">
+                    </div>
+                    <div id="auth-display-wrap" class="hidden">
+                        <label class="text-[11px] font-semibold text-gray-300 block mb-1">Nombre visible</label>
+                        <input id="auth-display-name" type="text" placeholder="Tu nombre" class="w-full bg-surface border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-neonCyan">
+                    </div>
+                    <div>
+                        <label class="text-[11px] font-semibold text-gray-300 block mb-1">Contraseña</label>
+                        <input id="auth-password" type="password" placeholder="••••••••" required class="w-full bg-surface border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-neonCyan">
+                    </div>
+                    <button type="submit" id="auth-submit-btn" class="w-full py-2.5 rounded-xl bg-gradient-flippo text-white font-display font-bold text-xs shadow-lg active:scale-95 transition-transform">
+                        Entrar
+                    </button>
+                </form>
+                <div class="mt-3 text-center">
+                    <button type="button" onclick="toggleAuthMode()" id="auth-switch-btn" class="text-[11px] text-neonCyan hover:underline">
+                        ¿No tienes cuenta? Regístrate aquí
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ================= TOAST / NOTIFICACIÓN ================= -->
+        <div id="toast" class="pointer-events-none opacity-0 transition-opacity duration-300 absolute top-20 left-1/2 -translate-x-1/2 z-[60] bg-card/95 backdrop-blur-md border border-neonCyan/40 text-white text-xs font-semibold px-4 py-2 rounded-full shadow-lg whitespace-nowrap">
+            Notificación
+        </div>
+
+    </div>
+
+    <script>
+        /* =====================================================================
+           1. GENERADOR DE IMÁGENES SVG ARTÍSTICAS (Data URIs sin URLs externas)
+        ===================================================================== */
+        function createSVGDataUri(svgContent) {
+            return 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(svgContent.trim());
+        }
+
+        const DEMO_IMAGES = {
+            // Post 1: Día vs Noche en la ciudad
+            cityDay: createSVGDataUri(`
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 420">
+                    <defs>
+                        <linearGradient id="skyDay" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0%" stop-color="#00c6ff"/>
+                            <stop offset="100%" stop-color="#ffeedd"/>
+                        </linearGradient>
+                    </defs>
+                    <rect width="400" height="420" fill="url(#skyDay)"/>
+                    <circle cx="310" cy="95" r="45" fill="#fff59d"/>
+                    <circle cx="310" cy="95" r="62" fill="#fff59d" opacity="0.3"/>
+                    <!-- Nubes -->
+                    <ellipse cx="90" cy="100" rx="50" ry="20" fill="#ffffff" opacity="0.85"/>
+                    <ellipse cx="120" cy="88" rx="35" ry="18" fill="#ffffff" opacity="0.9"/>
+                    <!-- Edificios -->
+                    <rect x="20" y="190" width="70" height="230" fill="#2c3e50"/>
+                    <rect x="100" y="130" width="85" height="290" fill="#34495e"/>
+                    <rect x="195" y="170" width="65" height="250" fill="#1f2d3d"/>
+                    <rect x="270" y="110" width="110" height="310" fill="#2c3e50"/>
+                    <!-- Ventanas iluminadas por el sol -->
+                    <g fill="#7fd8ff" opacity="0.8">
+                        <rect x="115" y="150" width="15" height="20"/><rect x="150" y="150" width="15" height="20"/>
+                        <rect x="115" y="190" width="15" height="20"/><rect x="150" y="190" width="15" height="20"/>
+                        <rect x="290" y="135" width="20" height="25"/><rect x="335" y="135" width="20" height="25"/>
+                        <rect x="290" y="180" width="20" height="25"/><rect x="335" y="180" width="20" height="25"/>
+                    </g>
+                    <text x="20" y="45" font-family="sans-serif" font-weight="900" font-size="28" fill="#0f172a">☀️ DÍA</text>
+                </svg>
+            `),
+            cityNight: createSVGDataUri(`
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 420">
+                    <defs>
+                        <linearGradient id="skyNight" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0%" stop-color="#0b022d"/>
+                            <stop offset="100%" stop-color="#3b0764"/>
+                        </linearGradient>
+                    </defs>
+                    <rect width="400" height="420" fill="url(#skyNight)"/>
+                    <!-- Luna -->
+                    <circle cx="95" cy="90" r="35" fill="#f8fafc"/>
+                    <circle cx="110" cy="82" r="30" fill="#130338"/>
+                    <!-- Estrellas -->
+                    <g fill="#ffffff" opacity="0.9">
+                        <circle cx="220" cy="60" r="2"/><circle cx="280" cy="40" r="1.5"/>
+                        <circle cx="340" cy="85" r="2.5"/><circle cx="180" cy="110" r="1.5"/>
+                    </g>
+                    <!-- Edificios -->
+                    <rect x="20" y="190" width="70" height="230" fill="#09090b"/>
+                    <rect x="100" y="130" width="85" height="290" fill="#11111b"/>
+                    <rect x="195" y="170" width="65" height="250" fill="#09090b"/>
+                    <rect x="270" y="110" width="110" height="310" fill="#11111b"/>
+                    <!-- Ventanas neón -->
+                    <g fill="#ff007f">
+                        <rect x="115" y="150" width="15" height="20"/><rect x="150" y="190" width="15" height="20"/>
+                        <rect x="290" y="180" width="20" height="25"/>
+                    </g>
+                    <g fill="#00f0ff">
+                        <rect x="150" y="150" width="15" height="20"/><rect x="115" y="190" width="15" height="20"/>
+                        <rect x="290" y="135" width="20" height="25"/><rect x="335" y="135" width="20" height="25"/>
+                        <rect x="335" y="180" width="20" height="25"/>
+                    </g>
+                    <text x="20" y="45" font-family="sans-serif" font-weight="900" font-size="28" fill="#00f0ff">🌙 NOCHE</text>
+                </svg>
+            `),
+
+            // Post 2: Café vs Necesito Café
+            coffeeEmpty: createSVGDataUri(`
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 420">
+                    <rect width="400" height="420" fill="#1e1b2e"/>
+                    <circle cx="200" cy="210" r="140" fill="#2a243d"/>
+                    <text x="200" y="195" text-anchor="middle" font-size="110">😴</text>
+                    <text x="200" y="295" text-anchor="middle" font-family="sans-serif" font-weight="800" font-size="28" fill="#94a3b8">Batería: 2%</text>
+                    <rect x="120" y="320" width="160" height="22" rx="11" fill="#0f172a" stroke="#475569" stroke-width="2"/>
+                    <rect x="124" y="324" width="18" height="14" rx="7" fill="#ef4444"/>
+                </svg>
+            `),
+            coffeeFull: createSVGDataUri(`
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 420">
+                    <defs>
+                        <radialGradient id="boost" cx="50%" cy="50%" r="60%">
+                            <stop offset="0%" stop-color="#ff007f"/>
+                            <stop offset="100%" stop-color="#1a0526"/>
+                        </radialGradient>
+                    </defs>
+                    <rect width="400" height="420" fill="url(#boost)"/>
+                    <text x="200" y="195" text-anchor="middle" font-size="110">⚡</text>
+                    <text x="200" y="295" text-anchor="middle" font-family="sans-serif" font-weight="900" font-size="28" fill="#00f0ff">¡CON CAFÉ: 100%!</text>
+                    <rect x="120" y="320" width="160" height="22" rx="11" fill="#0f172a" stroke="#00f0ff" stroke-width="2"/>
+                    <rect x="124" y="324" width="152" height="14" rx="7" fill="#00f0ff"/>
+                </svg>
+            `),
+
+            // Post 3: Boceto vs Arte Final
+            sketch: createSVGDataUri(`
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 420">
+                    <rect width="400" height="420" fill="#f1f5f9"/>
+                    <g stroke="#334155" stroke-width="3" fill="none" stroke-dasharray="6,4">
+                        <polygon points="200,80 320,300 80,300"/>
+                        <circle cx="200" cy="220" r="65"/>
+                        <line x1="200" y1="60" x2="200" y2="340"/>
+                        <line x1="60" y1="220" x2="340" y2="220"/>
+                    </g>
+                    <text x="200" y="375" text-anchor="middle" font-family="monospace" font-weight="700" font-size="22" fill="#0f172a">BOCETO_V1.PDF</text>
+                </svg>
+            `),
+            finalArt: createSVGDataUri(`
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 420">
+                    <defs>
+                        <linearGradient id="neonTri" x1="0" y1="0" x2="1" y2="1">
+                            <stop offset="0%" stop-color="#00f0ff"/>
+                            <stop offset="100%" stop-color="#ff007f"/>
+                        </linearGradient>
+                    </defs>
+                    <rect width="400" height="420" fill="#090014"/>
+                    <polygon points="200,80 320,300 80,300" fill="none" stroke="url(#neonTri)" stroke-width="10"/>
+                    <circle cx="200" cy="220" r="65" fill="url(#neonTri)" opacity="0.85"/>
+                    <text x="200" y="375" text-anchor="middle" font-family="sans-serif" font-weight="900" font-size="24" fill="#00f0ff">✨ ARTE FINAL</text>
+                </svg>
+            `),
+
+            // Post 4: Expectativa vs Realidad (Cocina / Foto)
+            expectation: createSVGDataUri(`
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 420">
+                    <defs>
+                        <linearGradient id="expBg" x1="0" y1="0" x2="1" y2="1">
+                            <stop offset="0%" stop-color="#0f2027"/>
+                            <stop offset="100%" stop-color="#2c5364"/>
+                        </linearGradient>
+                    </defs>
+                    <rect width="400" height="420" fill="url(#expBg)"/>
+                    <circle cx="200" cy="195" r="95" fill="#1e293b" stroke="#00f0ff" stroke-width="4"/>
+                    <text x="200" y="218" text-anchor="middle" font-size="95">🎂</text>
+                    <text x="200" y="65" text-anchor="middle" font-family="sans-serif" font-weight="900" font-size="24" fill="#00f0ff">✨ EXPECTATIVA</text>
+                    <text x="200" y="355" text-anchor="middle" font-family="sans-serif" font-weight="600" font-size="16" fill="#cbd5e1">Foto de Pinterest</text>
+                </svg>
+            `),
+            reality: createSVGDataUri(`
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 420">
+                    <defs>
+                        <linearGradient id="realBg" x1="0" y1="0" x2="1" y2="1">
+                            <stop offset="0%" stop-color="#2d0a1e"/>
+                            <stop offset="100%" stop-color="#4c0519"/>
+                        </linearGradient>
+                    </defs>
+                    <rect width="400" height="420" fill="url(#realBg)"/>
+                    <circle cx="200" cy="195" r="95" fill="#1f1218" stroke="#ff007f" stroke-width="4" stroke-dasharray="10,6"/>
+                    <text x="200" y="218" text-anchor="middle" font-size="95">🫠</text>
+                    <text x="200" y="65" text-anchor="middle" font-family="sans-serif" font-weight="900" font-size="24" fill="#ff007f">💀 REALIDAD</text>
+                    <text x="200" y="355" text-anchor="middle" font-family="sans-serif" font-weight="600" font-size="16" fill="#fda4af">Lo que salió del horno</text>
+                </svg>
+            `),
+        };
+
+        /* =====================================================================
+           2. ESTADO GLOBAL DE LA APLICACIÓN
+        ===================================================================== */
+        const API_URL = 'http://localhost:3000';
+        let authToken = localStorage.getItem('flippo_token') || null;
+        let currentUser = JSON.parse(localStorage.getItem('flippo_user') || 'null');
+        let authMode = 'login'; // 'login' | 'register'
+
+        let currentMode = 'fade'; // 'fade' | 'stripes' | 'wipe'
+        async function publishFlippo() {
+            const caption = document.getElementById('creator-caption').value.trim() || '¡Mira mi nuevo Flippo interactivo! Inclina tu pantalla.';
+            const labelA = document.getElementById('creator-label-a').value.trim().toUpperCase() || 'A';
+            const labelB = document.getElementById('creator-label-b').value.trim().toUpperCase() || 'B';
+            const category = document.getElementById('creator-category').value;
+            const holo = document.getElementById('creator-holo').value || 'prism';
+
+            let savedId = Date.now();
+            if (authToken) {
+                try {
+                    const res = await fetch(`${API_URL}/api/posts`, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Authorization': `Bearer ${authToken}`
+                        },
+                        body: JSON.stringify({
+                            caption,
+                            category,
+                            holo_filter: holo,
+                            label_a: labelA,
+                            label_b: labelB,
+                            img_a: uploadTemp.imgA,
+                            img_b: uploadTemp.imgB
+                        })
+                    });
+                    const data = await res.json();
+                    if (res.ok && data.id) {
+                        savedId = data.id;
+                    } else {
+                        showToast(data.error || 'No se pudo guardar en servidor');
+                    }
+                } catch {
+                    showToast('Servidor local offline: guardado solo en pantalla');
+                }
+            } else {
+                showToast('Inicia sesión para guardar en la base de datos');
+            }
+
+            const newPost = {
+                id: savedId,
+                user: currentUser ? currentUser.display_name : 'Creador Flippo',
+                handle: currentUser ? currentUser.username : '@tu_perfil',
+                avatar: currentUser ? currentUser.avatar : '🚀',
+                category: category,
+                holo: holo,
+                caption: caption,
+                labelA: labelA,
+                labelB: labelB,
+                imgA: uploadTemp.imgA,
+                imgB: uploadTemp.imgB,
+                likes: 1,
+                dislikes: 0,
+                liked: true,
+                disliked: false,
+                isMine: true,
+                comments: []
+            };
+
+            posts.unshift(newPost);
+            closeCreatorModal();
+            switchTab('feed');
+            renderFeed();
+            document.getElementById('main-scroll').scrollTop = 0;
+
+            // Resetear formulario
+            document.getElementById('creator-caption').value = '';
+            showToast('¡Flippo publicado! 🚀');
+        }
+
+        /* --- AUTENTICACIÓN (REGISTRO / LOGIN) --- */
+        function updateAuthUI() {
+            const label = document.getElementById('auth-btn-label');
+            if (!label) return;
+            label.textContent = currentUser ? currentUser.username : 'Entrar';
+        }
+
+        function openAuthModal() {
+            if (currentUser) {
+                const logout = confirm(`¿Cerrar sesión de ${currentUser.username}?`);
+                if (logout) {
+                    authToken = null;
+                    currentUser = null;
+                    localStorage.removeItem('flippo_token');
+                    localStorage.removeItem('flippo_user');
+                    updateAuthUI();
+                    showToast('Sesión cerrada');
+                }
+                return;
+            }
+            document.getElementById('auth-modal').classList.remove('hidden');
+        }
+
+        function closeAuthModal() {
+            document.getElementById('auth-modal').classList.add('hidden');
+        }
+
+        function toggleAuthMode() {
+            authMode = authMode === 'login' ? 'register' : 'login';
+            const isReg = authMode === 'register';
+            document.getElementById('auth-modal-title').textContent = isReg ? 'Crear cuenta' : 'Iniciar sesión';
+            document.getElementById('auth-submit-btn').textContent = isReg ? 'Registrarme' : 'Entrar';
+            document.getElementById('auth-switch-btn').textContent = isReg ? '¿Ya tienes cuenta? Inicia sesión' : '¿No tienes cuenta? Regístrate aquí';
+            document.getElementById('auth-display-wrap').classList.toggle('hidden', !isReg);
+        }
+
+        async function submitAuthForm(e) {
+            e.preventDefault();
+            const username = document.getElementById('auth-username').value.trim();
+            const password = document.getElementById('auth-password').value;
+            const display_name = document.getElementById('auth-display-name').value.trim();
+            const endpoint = authMode === 'register' ? '/api/auth/register' : '/api/auth/login';
+
+            try {
+                const res = await fetch(`${API_URL}${endpoint}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username, password, display_name })
+                });
+                const data = await res.json();
+                if (!res.ok) {
+                    showToast(data.error || 'Error de autenticación');
+                    return;
+                }
+                authToken = data.token;
+                currentUser = data.user;
+                localStorage.setItem('flippo_token', authToken);
+                localStorage.setItem('flippo_user', JSON.stringify(currentUser));
+                updateAuthUI();
+                closeAuthModal();
+                showToast(`¡Bienvenido ${currentUser.username}! 🚀`);
+            } catch {
+                showToast('No se pudo conectar con http://localhost:3000');
+            }
+        }
+
+        function playTazoZipSound(ctx, direction) {
+            if (!soundEnabled || !ctx || ctx.state !== 'running') return;
+            const t = ctx.currentTime;
+            const dur = 0.065;
+            const len = Math.floor(ctx.sampleRate * dur);
+            const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+            const d = buf.getChannelData(0);
+
+            for (let i = 0; i < len; i++) {
+                // Modulación rápida para simular el paso por las micro-ranuras del plástico
+                const ridge = Math.sin(i * 0.55) > 0 ? 1.0 : 0.25;
+                d[i] = (Math.random() * 2 - 1) * ridge;
+            }
+
+            const src = ctx.createBufferSource();
+            src.buffer = buf;
+
+            const bp = ctx.createBiquadFilter();
+            bp.type = 'bandpass';
+            bp.Q.value = 3.2;
+            if (direction === 'AB') {
+                bp.frequency.setValueAtTime(3200, t);
+                bp.frequency.exponentialRampToValueAtTime(5600, t + dur);
+            } else {
+                bp.frequency.setValueAtTime(5200, t);
+                bp.frequency.exponentialRampToValueAtTime(2900, t + dur);
+            }
+
+            const g = ctx.createGain();
+            g.gain.setValueAtTime(0.001, t);
+            g.gain.linearRampToValueAtTime(0.18, t + 0.008);
+            g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+
+            src.connect(bp);
+            bp.connect(g);
+            g.connect(ctx.destination);
+            src.start(t);
+            src.stop(t + dur);
+        }
+
+        // Sonido táctil de "Pegar tarjeta" (Like): golpe suave + chasquido adhesivo
+        function playStickSound() {
+            if (!soundEnabled) return;
+            const ctx = ensureAudioContext();
+            if (!ctx || ctx.state !== 'running') return;
+            const t = ctx.currentTime;
+
+            // 1. Golpe grave suave (tarjeta aterrizando firme)
+            const osc = ctx.createOscillator();
+            const oscGain = ctx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(190, t);
+            osc.frequency.exponentialRampToValueAtTime(68, t + 0.085);
+            oscGain.gain.setValueAtTime(0.001, t);
+            oscGain.gain.linearRampToValueAtTime(0.28, t + 0.008);
+            oscGain.gain.exponentialRampToValueAtTime(0.001, t + 0.095);
+            osc.connect(oscGain);
+            oscGain.connect(ctx.destination);
+            osc.start(t);
+            osc.stop(t + 0.1);
+
+            // 2. Pequeño pop/snap adhesivo agudo
+            const snap = ctx.createOscillator();
+            const snapGain = ctx.createGain();
+            snap.type = 'sine';
+            snap.frequency.setValueAtTime(520, t + 0.02);
+            snap.frequency.exponentialRampToValueAtTime(1450, t + 0.065);
+            snapGain.gain.setValueAtTime(0.001, t + 0.02);
+            snapGain.gain.linearRampToValueAtTime(0.16, t + 0.032);
+            snapGain.gain.exponentialRampToValueAtTime(0.001, t + 0.075);
+            snap.connect(snapGain);
+            snapGain.connect(ctx.destination);
+            snap.start(t + 0.02);
+            snap.stop(t + 0.08);
+        }
+
+        // Sonido de "Romper tarjeta" (Dislike): rasgado en dos etapas tipo papel/cartón
+        function playTearSound() {
+            if (!soundEnabled) return;
+            const ctx = ensureAudioContext();
+            if (!ctx || ctx.state !== 'running') return;
+            const t = ctx.currentTime;
+            const sr = ctx.sampleRate;
+
+            const triggerRipBurst = (offset, dur, startFreq, endFreq, vol) => {
+                const len = Math.floor(sr * dur);
+                const buf = ctx.createBuffer(1, len, sr);
+                const d = buf.getChannelData(0);
+                for (let i = 0; i < len; i++) {
+                    // Ruido texturizado irregular para simular fibras rompiéndose
+                    const env = (Math.sin(i * 0.25) > -0.2) ? 1.0 : 0.35;
+                    d[i] = (Math.random() * 2 - 1) * env;
+                }
+                const src = ctx.createBufferSource();
+                src.buffer = buf;
+
+                const bp = ctx.createBiquadFilter();
+                bp.type = 'bandpass';
+                bp.Q.value = 1.4;
+                bp.frequency.setValueAtTime(startFreq, t + offset);
+                bp.frequency.exponentialRampToValueAtTime(endFreq, t + offset + dur);
+
+                const g = ctx.createGain();
+                g.gain.setValueAtTime(0.001, t + offset);
+                g.gain.linearRampToValueAtTime(vol, t + offset + 0.014);
+                g.gain.exponentialRampToValueAtTime(0.001, t + offset + dur);
+
+                src.connect(bp);
+                bp.connect(g);
+                g.connect(ctx.destination);
+                src.start(t + offset);
+                src.stop(t + offset + dur);
+            };
+
+            // Dos etapas rápidas de rasgado
+            triggerRipBurst(0, 0.11, 2100, 950, 0.26);
+            triggerRipBurst(0.075, 0.15, 2900, 620, 0.3);
+        }
+
+        function showFlipBadge(cardEl, direction) {
+            if (!cardEl) return;
+            const prev = cardEl.querySelector('.flip-badge');
+            if (prev) prev.remove();
+
+            const badge = document.createElement('div');
+            const isAB = direction === 'AB';
+            badge.className = `flip-badge animate-flip-badge pointer-events-none absolute top-1/2 left-1/2 z-20 px-3 py-1 rounded-full text-[11px] font-display font-bold tracking-wider backdrop-blur-md border shadow-lg ${
+                isAB
+                    ? 'bg-neonMagenta/25 border-neonMagenta/60 text-white shadow-neonMagenta/30'
+                    : 'bg-neonCyan/25 border-neonCyan/60 text-white shadow-neonCyan/30'
+            }`;
+            badge.textContent = isAB ? 'FLIP A → B' : 'FLIP B → A';
+            cardEl.appendChild(badge);
+            setTimeout(() => badge.remove(), 560);
+        }
+
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            const btn = document.getElementById('sound-toggle-btn');
+            const iconOn = document.getElementById('sound-icon-on');
+            const iconOff = document.getElementById('sound-icon-off');
+
+            if (soundEnabled) {
+                ensureAudioContext();
+                iconOn.classList.remove('hidden');
+                iconOff.classList.add('hidden');
+                btn.className = 'flex items-center justify-center w-8 h-8 rounded-full border border-neonCyan/30 bg-neonCyan/10 text-neonCyan hover:bg-neonCyan/20 transition-all active:scale-95';
+                playFlipSound('AB');
+                showToast('Sonido de flippeo activado 🔊');
+            } else {
+                iconOn.classList.add('hidden');
+                iconOff.classList.remove('hidden');
+                btn.className = 'flex items-center justify-center w-8 h-8 rounded-full border border-white/15 bg-white/5 text-gray-400 hover:bg-white/10 transition-all active:scale-95';
+                showToast('Sonido silenciado 🔇');
+            }
+        }
+
+        let uploadTemp = {
+            imgA: DEMO_IMAGES.cityDay,
+            imgB: DEMO_IMAGES.cityNight,
+            hasA: false,
+            hasB: false
+        };
+
+        let posts = [
+            {
+                id: 1,
+                user: 'Sofía Martínez',
+                handle: '@sofi.lens',
+                avatar: '🌃',
+                category: 'Día vs Noche',
+                holo: 'prism',
+                caption: 'La misma ciudad, dos mundos completamente distintos. Inclina tu teléfono para viajar en el tiempo ✨',
+                labelA: 'DÍA',
+                labelB: 'NOCHE',
+                imgA: DEMO_IMAGES.cityDay,
+                imgB: DEMO_IMAGES.cityNight,
+                likes: 284,
+                dislikes: 12,
+                liked: false,
+                disliked: false,
+                isMine: false,
+                comments: [
+                    { user: '@diego_dev', text: '¡Se siente mágico mover el cel con esto!' },
+                    { user: '@ana.ui', text: 'El modo Lenticular 3D se ve increíble.' }
+                ]
+            },
+            {
+                id: 4,
+                user: 'Lucas Cocina',
+                handle: '@lucas.bake',
+                avatar: '🧁',
+                category: 'Realidad vs Expectativa',
+                holo: 'gold',
+                caption: 'Prometo que seguí la receta al pie de la letra... ¿puedo salvarlo? 😂',
+                labelA: 'EXPECTATIVA',
+                labelB: 'REALIDAD',
+                imgA: DEMO_IMAGES.expectation,
+                imgB: DEMO_IMAGES.reality,
+                likes: 640,
+                dislikes: 47,
+                liked: false,
+                disliked: false,
+                isMine: false,
+                comments: [
+                    { user: '@sofi.lens', text: 'Le doy romper tarjeta por el pastel derretido jaja' }
+                ]
+            },
+            {
+                id: 2,
+                user: 'Mateo UX',
+                handle: '@mateocafe',
+                avatar: '☕',
+                category: 'Humor / Meme',
+                holo: 'cyber',
+                caption: 'Yo a las 7:00 AM vs yo después de la primera taza de espresso.',
+                labelA: 'SIN CAFÉ',
+                labelB: 'CON CAFÉ',
+                imgA: DEMO_IMAGES.coffeeEmpty,
+                imgB: DEMO_IMAGES.coffeeFull,
+                likes: 512,
+                dislikes: 8,
+                liked: true,
+                disliked: false,
+                isMine: false,
+                comments: [
+                    { user: '@carla_art', text: 'Literalmente mi estado de ánimo ahora mismo 😂' }
+                ]
+            },
+            {
+                id: 3,
+                user: 'Valeria Render',
+                handle: '@val.studio',
+                avatar: '🎨',
+                category: 'Arte / Boceto',
+                holo: 'crystal',
+                caption: 'Del trazo rápido en papel al resultado final en neón. ¿Cuál ángulo prefieren?',
+                labelA: 'BOCETO',
+                labelB: 'FINAL',
+                imgA: DEMO_IMAGES.sketch,
+                imgB: DEMO_IMAGES.finalArt,
+                likes: 193,
+                dislikes: 4,
+                liked: false,
+                disliked: false,
+                isMine: true,
+                comments: []
+            }
+        ];
+
+        /* =====================================================================
+           ICONOS SVG PERSONALIZADOS: PEGAR TARJETA (LIKE) Y ROMPER TARJETA (DISLIKE)
+        ===================================================================== */
+        function getGlueHandsSVG(active) {
+            return `
+                <svg class="w-7 h-7 reaction-svg ${active ? 'text-neonCyan' : ''}" viewBox="0 0 36 28" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <!-- Destello central cuando está pegada -->
+                    ${active ? '<circle cx="18" cy="12" r="6" fill="#00f0ff" opacity="0.22"/><path d="M18 3v2M18 19v2M13 6l1.4 1.4M23 6l-1.4 1.4" stroke="#00f0ff" stroke-width="1.5" stroke-linecap="round"/>' : ''}
+                    <!-- Mitad izquierda de la tarjeta -->
+                    <g class="half-left">
+                        <rect x="9" y="5" width="8.5" height="14" rx="1.8" fill="${active ? 'rgba(0,240,255,0.28)' : 'rgba(255,255,255,0.08)'}" stroke="currentColor" stroke-width="1.7"/>
+                        <!-- Manita izquierda sosteniendo -->
+                        <path d="M2.5 14.5c1.5-1.5 3.5-1.8 5.2-1.2L9.5 14v5.5H5.2c-1.8 0-3-1.2-3-2.9 0-.8.1-1.5.3-2.1z" fill="currentColor" opacity="0.9"/>
+                    </g>
+                    <!-- Mitad derecha de la tarjeta -->
+                    <g class="half-right">
+                        <rect x="18.5" y="5" width="8.5" height="14" rx="1.8" fill="${active ? 'rgba(0,240,255,0.28)' : 'rgba(255,255,255,0.08)'}" stroke="currentColor" stroke-width="1.7"/>
+                        <!-- Manita derecha sosteniendo -->
+                        <path d="M33.5 14.5c-1.5-1.5-3.5-1.8-5.2-1.2L26.5 14v5.5h4.3c1.8 0 3-1.2 3-2.9 0-.8-.1-1.5-.3-2.1z" fill="currentColor" opacity="0.9"/>
+                    </g>
+                    <!-- Línea de unión brillante -->
+                    <line x1="18" y1="5.5" x2="18" y2="18.5" stroke="${active ? '#00f0ff' : 'currentColor'}" stroke-width="1.8" stroke-dasharray="${active ? 'none' : '2 2'}" stroke-linecap="round"/>
+                </svg>
+            `;
+        }
+
+        function getRipHandsSVG(active) {
+            return `
+                <svg class="w-7 h-7 reaction-svg ${active ? 'text-rose-500' : ''}" viewBox="0 0 36 28" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <!-- Mitad izquierda rota -->
+                    <g class="half-left">
+                        <path d="M9 5h8.2l-1.5 3.6 2 3.1-2.1 3.7 1.6 3.6H9a1.8 1.8 0 0 1-1.8-1.8V6.8A1.8 1.8 0 0 1 9 5Z" fill="${active ? 'rgba(244,63,94,0.28)' : 'rgba(255,255,255,0.08)'}" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+                        <!-- Manita izquierda jalando -->
+                        <path d="M1.8 13.8c1.4-1.3 3.2-1.5 4.7-.9l1.7.7v5.2H4.2c-1.6 0-2.7-1.1-2.7-2.7 0-.8.1-1.6.3-2.3z" fill="currentColor" opacity="0.9"/>
+                    </g>
+                    <!-- Mitad derecha rota -->
+                    <g class="half-right">
+                        <path d="M19.8 5H27a1.8 1.8 0 0 1 1.8 1.8v10.4A1.8 1.8 0 0 1 27 19h-7.2l-1.6-3.6 2.1-3.7-2-3.1L19.8 5Z" fill="${active ? 'rgba(244,63,94,0.28)' : 'rgba(255,255,255,0.08)'}" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+                        <!-- Manita derecha jalando -->
+                        <path d="M34.2 13.8c-1.4-1.3-3.2-1.5-4.7-.9l-1.7.7v5.2h4c1.6 0 2.7-1.1 2.7-2.7 0-.8-.1-1.6-.3-2.3z" fill="currentColor" opacity="0.9"/>
+                    </g>
+                </svg>
+            `;
+        }
+
+        /* =====================================================================
+           3. MOTOR LENTICULAR (MOUSE, TOUCH Y GIROSCOPIO)
+        ===================================================================== */
+        function applyHoloClass(sheenEl, filterName) {
+            if (!sheenEl) return;
+            sheenEl.classList.remove('holo-prism', 'holo-tazo', 'holo-gold', 'holo-cyber', 'holo-crystal', 'holo-ribbed', 'holo-none');
+            const f = filterName || currentHoloFilter || 'prism';
+            sheenEl.classList.add(`holo-${f}`);
+        }
+
+        function applyLenticularEffect(cardEl, progress) {
+            // progress va de 0 (Totalmente Imagen A) a 1 (Totalmente Imagen B)
+            const p = Math.max(0, Math.min(1, progress));
+            const holoType = cardEl.dataset.holo || currentHoloFilter;
+            const isTazo = holoType === 'tazo';
+            // Curva A/B más rápida y marcada cuando está activo el filtro Tazo 90s
+            const visualP = isTazo
+                ? Math.max(0, Math.min(1, 0.5 + Math.tanh((p - 0.5) * 6.5) * 0.54))
+                : p;
+
+            cardEl.dataset.progress = p.toFixed(3);
+
+            // Detección de flippeo con histéresis (0.42 hacia A y 0.58 hacia B)
+            let currentSide = cardEl.dataset.side || (p >= 0.5 ? 'B' : 'A');
+            if (currentSide === 'A' && p >= 0.58) {
+                cardEl.dataset.side = 'B';
+                if (cardEl.dataset.initialized === 'true') {
+                    playFlipSound('AB', isTazo);
+                    showFlipBadge(cardEl, 'AB');
+                }
+            } else if (currentSide === 'B' && p <= 0.42) {
+                cardEl.dataset.side = 'A';
+                if (cardEl.dataset.initialized === 'true') {
+                    playFlipSound('BA', isTazo);
+                    showFlipBadge(cardEl, 'BA');
+                }
+            } else {
+                cardEl.dataset.side = currentSide;
+            }
+            cardEl.dataset.initialized = 'true';
+
+            const layerB = cardEl.querySelector('.layer-b');
+            const ridges = cardEl.querySelector('.ridges-overlay');
+            const sheen = cardEl.querySelector('.holo-sheen');
+            const progressDot = cardEl.querySelector('.progress-dot');
+            const labelA = cardEl.querySelector('.label-a');
+            const labelB = cardEl.querySelector('.label-b');
+
+            // 1. Inclinación 3D sutil (-8deg a +8deg)
+            const tiltY = (visualP - 0.5) * 16;
+            const tiltX = (0.5 - Math.abs(visualP - 0.5)) * 2;
+            cardEl.style.transform = `rotateY(${tiltY}deg) rotateX(${tiltX}deg)`;
+
+            // 2. Reflejo holográfico según la inclinación
+            if (sheen) {
+                applyHoloClass(sheen, holoType);
+                if (holoType === 'none') {
+                    sheen.style.opacity = '0';
+                } else if (isTazo) {
+                    sheen.style.backgroundPosition = `0% 0%, 0% 0%, ${(p * 100).toFixed(1)}% ${(50 + (p - 0.5) * 55).toFixed(1)}%`;
+                    sheen.style.opacity = `${(0.72 + Math.abs(p - 0.5) * 0.5).toFixed(2)}`;
+                } else {
+                    sheen.style.backgroundPosition = `${(p * 100).toFixed(1)}% ${(50 + (p - 0.5) * 40).toFixed(1)}%`;
+                    sheen.style.opacity = `${(0.45 + Math.abs(p - 0.5) * 0.7).toFixed(2)}`;
+                }
+            }
+
+            // 3. Aplicar modo de transición elegido
+            if (layerB) {
+                layerB.classList.remove('mode-stripes-mask');
+                layerB.style.clipPath = 'none';
+                if (ridges) ridges.classList.add('hidden');
+
+                if (currentMode === 'fade') {
+                    layerB.style.opacity = visualP;
+                } else if (currentMode === 'stripes') {
+                    layerB.style.opacity = '1';
+                    layerB.classList.add('mode-stripes-mask');
+                    // Ancho de cada franja de 0px a 8px
+                    layerB.style.setProperty('--stripe-width', `${(visualP * 8).toFixed(2)}px`);
+                    if (ridges) ridges.classList.remove('hidden');
+                } else if (currentMode === 'wipe') {
+                    layerB.style.opacity = '1';
+                    const rightInset = ((1 - visualP) * 100).toFixed(1);
+                    layerB.style.clipPath = `inset(0 ${rightInset}% 0 0)`;
+                }
+            }
+
+            // 4. Actualizar indicador visual inferior (pill A <-> B)
+            if (progressDot) {
+                progressDot.style.left = `${p * 74}%`;
+            }
+            if (labelA && labelB) {
+                labelA.style.opacity = 1 - p * 0.65;
+                labelB.style.opacity = 0.35 + p * 0.65;
+            }
+        }
+
+        function attachLenticularListeners(stageEl) {
+            const cardEl = stageEl.querySelector('.lenticular-card');
+            if (!cardEl) return;
+
+            const updateFromX = (clientX) => {
+                const rect = stageEl.getBoundingClientRect();
+                const ratio = (clientX - rect.left) / rect.width;
+                applyLenticularEffect(cardEl, ratio);
+            };
+
+            stageEl.addEventListener('mousemove', (e) => {
+                if (!gyroEnabled) updateFromX(e.clientX);
+            });
+
+            stageEl.addEventListener('mouseleave', () => {
+                if (!gyroEnabled) applyLenticularEffect(cardEl, 0.5);
+            });
+
+            // Deslizamiento táctil horizontal suave (no bloquea scroll vertical)
+            let startX = 0;
+            let startY = 0;
+            let isHorizontalDrag = null;
+
+            stageEl.addEventListener('touchstart', (e) => {
+                if (e.touches && e.touches.length > 0) {
+                    startX = e.touches[0].clientX;
+                    startY = e.touches[0].clientY;
+                    isHorizontalDrag = null;
+                }
+            }, { passive: true });
+
+            stageEl.addEventListener('touchmove', (e) => {
+                if (!e.touches || e.touches.length === 0) return;
+                const tx = e.touches[0].clientX;
+                const ty = e.touches[0].clientY;
+                if (isHorizontalDrag === null) {
+                    const dx = Math.abs(tx - startX);
+                    const dy = Math.abs(ty - startY);
+                    if (dx > 6 || dy > 6) {
+                        isHorizontalDrag = dx > dy;
+                    }
+                }
+                if (isHorizontalDrag) {
+                    updateFromX(tx);
+                }
+            }, { passive: true });
+        }
+
+        function setTransitionMode(mode) {
+            currentMode = mode;
+            document.querySelectorAll('.mode-btn').forEach(btn => {
+                const isActive = btn.dataset.mode === mode;
+                if (isActive) {
+                    btn.className = 'mode-btn flex-1 py-1 text-[11px] font-semibold rounded-lg transition-all bg-gradient-to-r from-neonCyan/20 to-neonViolet/20 text-neonCyan border border-neonCyan/30';
+                } else {
+                    btn.className = 'mode-btn flex-1 py-1 text-[11px] font-semibold rounded-lg transition-all text-gray-400 hover:text-white border border-transparent';
+                }
+            });
+
+            // Reaplicar el efecto en todas las tarjetas visibles
+            document.querySelectorAll('.lenticular-card').forEach(card => {
+                applyLenticularEffect(card, parseFloat(card.dataset.progress || 0.5));
+            });
+
+            const modeNames = { fade: 'Clásico (Fade)', stripes: 'Lenticular 3D', wipe: 'Barrido (Wipe)' };
+            showToast(`Modo: ${modeNames[mode]}`);
+        }
+
+        function setGlobalHoloFilter(filterName) {
+            currentHoloFilter = filterName;
+            document.querySelectorAll('.holo-btn').forEach(btn => {
+                const isActive = btn.dataset.holo === filterName;
+                if (isActive) {
+                    btn.className = 'holo-btn shrink-0 px-2.5 py-1 rounded-full text-[10px] font-semibold transition-all bg-neonCyan/20 text-neonCyan border border-neonCyan/40';
+                } else {
+                    btn.className = 'holo-btn shrink-0 px-2.5 py-1 rounded-full text-[10px] font-semibold transition-all bg-white/5 text-gray-400 border border-white/10 hover:text-white';
+                }
+            });
+
+            document.querySelectorAll('.lenticular-card').forEach(card => {
+                if (card.dataset.id !== 'preview') {
+                    card.dataset.holo = filterName;
+                }
+                const sheen = card.querySelector('.holo-sheen');
+                applyHoloClass(sheen, card.dataset.holo || filterName);
+                applyLenticularEffect(card, parseFloat(card.dataset.progress || 0.5));
+            });
+
+            const names = {
+                prism: 'Prisma Arcoíris',
+                tazo: 'Tazo 90s',
+                gold: 'Oro Metálico',
+                cyber: 'Ciber Neón',
+                crystal: 'Cristal 3D',
+                ribbed: 'Acanalado',
+                none: 'Sin filtro'
+            };
+            showToast(`Filtro: ${names[filterName] || filterName}`);
+        }
+
+        function updateCreatorPreviewHolo(filterName) {
+            const previewCard = document.querySelector('#creator-preview-wrapper .lenticular-card');
+            if (!previewCard) return;
+            previewCard.dataset.holo = filterName;
+            const sheen = previewCard.querySelector('.holo-sheen');
+            applyHoloClass(sheen, filterName);
+            applyLenticularEffect(previewCard, parseFloat(previewCard.dataset.progress || 0.35));
+        }
+
+        function updateDiagnosticBar(statusText, angleText, colorClass, showManualSlider = false) {
+            const statusEl = document.getElementById('diag-status');
+            const angleEl = document.getElementById('diag-angle');
+            const dotEl = document.getElementById('diag-indicator');
+            const manualEl = document.getElementById('diag-manual-tilt');
+            if (statusEl) statusEl.textContent = statusText;
+            if (angleEl) angleEl.textContent = angleText;
+            if (dotEl && colorClass) {
+                dotEl.className = `w-1.5 h-1.5 rounded-full shrink-0 ${colorClass}`;
+            }
+            if (manualEl) {
+                manualEl.classList.toggle('hidden', !showManualSlider);
+            }
+        }
+
+        function onManualTiltSlider(value) {
+            const progress = Math.max(0, Math.min(1, parseFloat(value) / 100));
+            const deg = Math.round((progress - 0.5) * 50);
+            updateDiagnosticBar('Simulador manual activo', `${deg}°`, 'bg-neonCyan', true);
+            document.querySelectorAll('.lenticular-card').forEach(card => {
+                applyLenticularEffect(card, progress);
+            });
+        }
+
+        function applySmoothTilt(rawProgress, displayAngle, sourceLabel) {
+            const clamped = Math.max(0, Math.min(1, rawProgress));
+            // Filtro paso bajo (lerp) para movimiento sedoso sin temblores
+            smoothedProgress = smoothedProgress + (clamped - smoothedProgress) * 0.25;
+            updateDiagnosticBar(
+                `Activo (${sourceLabel}: ${displayAngle})`,
+                displayAngle,
+                'bg-emerald-400 animate-pulse',
+                false
+            );
+            document.querySelectorAll('.lenticular-card').forEach(card => {
+                applyLenticularEffect(card, smoothedProgress);
+            });
+        }
+
+        function handleDeviceOrientation(event) {
+            if (!gyroEnabled) return;
+            const gamma = event.gamma;
+            if (gamma === null || typeof gamma !== 'number' || Number.isNaN(gamma)) return;
+
+            gyroSource = 'orientation';
+            const clampedDeg = Math.max(-25, Math.min(25, gamma));
+            const progress = (clampedDeg + 25) / 50;
+            applySmoothTilt(progress, `${Math.round(clampedDeg)}°`, 'Inclinación');
+        }
+
+        function handleDeviceMotion(event) {
+            if (!gyroEnabled || gyroSource === 'orientation') return;
+            const acc = event.accelerationIncludingGravity;
+            if (!acc || acc.x === null || typeof acc.x !== 'number') return;
+
+            gyroSource = 'motion';
+            // acc.x suele oscilar entre -6 y +6 m/s² al inclinar el teléfono
+            const clampedX = Math.max(-6, Math.min(6, acc.x));
+            // Invertido para que coincida con la dirección natural de inclinación
+            const progress = (-clampedX + 6) / 12;
+            applySmoothTilt(progress, `${acc.x.toFixed(1)}g`, 'Acelerómetro');
+        }
+
+        async function toggleGyroscope() {
+            const btnDot = document.getElementById('sensor-dot');
+            const btnLabel = document.getElementById('sensor-label');
+            const diagBar = document.getElementById('sensor-diagnostic-bar');
+
+            if (gyroEnabled) {
+                gyroEnabled = false;
+                gyroSource = null;
+                clearTimeout(gyroCheckTimer);
+                window.removeEventListener('deviceorientation', handleDeviceOrientation, true);
+                window.removeEventListener('deviceorientationabsolute', handleDeviceOrientation, true);
+                window.removeEventListener('devicemotion', handleDeviceMotion, true);
+                btnDot.className = 'w-2 h-2 rounded-full bg-gray-500';
+                btnLabel.textContent = 'Sensor OFF';
+                diagBar.classList.add('hidden');
+                showToast('Giroscopio desactivado');
+                return;
+            }
+
+            // Solicitar permisos explícitos en iOS 13+ inmediatamente dentro del gesto del usuario
+            let oriPermissionPromise = null;
+            let motPermissionPromise = null;
+            try {
+                if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
+                    oriPermissionPromise = DeviceOrientationEvent.requestPermission();
+                }
+                if (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function') {
+                    motPermissionPromise = DeviceMotionEvent.requestPermission();
+                }
+                if (oriPermissionPromise) {
+                    const resOri = await oriPermissionPromise;
+                    if (resOri !== 'granted') {
+                        showToast('Permiso de orientación denegado');
+                    }
+                }
+                if (motPermissionPromise) {
+                    await motPermissionPromise.catch(() => {});
+                }
+            } catch (err) {
+                // Continuamos para que el diagnóstico indique si el navegador lo bloquea
+            }
+
+            gyroEnabled = true;
+            gyroSource = null;
+            diagBar.classList.remove('hidden');
+            updateDiagnosticBar('Calibrando sensores...', '--°', 'bg-amber-400 animate-pulse', false);
+            btnDot.className = 'w-2 h-2 rounded-full bg-neonCyan animate-pulse shadow-[0_0_8px_#00f0ff]';
+            btnLabel.textContent = 'Sensor ON';
+
+            window.addEventListener('deviceorientation', handleDeviceOrientation, true);
+            window.addEventListener('deviceorientationabsolute', handleDeviceOrientation, true);
+            window.addEventListener('devicemotion', handleDeviceMotion, true);
+
+            // Si tras 1.6s no llegaron lecturas, diagnosticar la causa y habilitar simulador manual
+            clearTimeout(gyroCheckTimer);
+            gyroCheckTimer = setTimeout(() => {
+                if (gyroEnabled && !gyroSource) {
+                    const inIframe = window.self !== window.top;
+                    let reason = 'Sensor bloqueado: usa el control o desliza';
+                    if (!window.isSecureContext) {
+                        reason = 'Requiere HTTPS: usa el control o desliza';
+                    } else if (inIframe) {
+                        reason = 'Vista previa bloquea sensor: usa el control';
+                    }
+                    updateDiagnosticBar(reason, 'SIM', 'bg-rose-500', true);
+                }
+            }, 1600);
+
+            showToast('¡Inclina tu teléfono de lado a lado!');
+        }
+
+        /* =====================================================================
+           5. RENDERIZADO DEL FEED Y PERFIL
+        ===================================================================== */
+        function renderFeed() {
+            const container = document.getElementById('feed-container');
+            container.innerHTML = '';
+
+            posts.forEach(post => {
+                const article = document.createElement('article');
+                article.className = 'bg-card border border-white/10 rounded-3xl overflow-hidden shadow-xl';
+
+                article.innerHTML = `
+                    <!-- Cabecera del post -->
+                    <div class="flex items-center justify-between px-3.5 py-3">
+                        <div class="flex items-center gap-2.5">
+                            <div class="w-9 h-9 rounded-full bg-gradient-to-tr from-neonCyan to-neonMagenta p-[2px]">
+                                <div class="w-full h-full rounded-full bg-surface flex items-center justify-center text-base">${post.avatar}</div>
+                            </div>
+                            <div class="leading-tight">
+                                <div class="text-sm font-bold text-white">${post.user}</div>
+                                <div class="text-[11px] text-gray-400">${post.handle}</div>
+                            </div>
+                        </div>
+                        <span class="text-[10px] font-semibold px-2.5 py-1 rounded-full bg-white/5 border border-white/10 text-neonCyan">${post.category}</span>
+                    </div>
+
+                    <!-- Tarjeta Lenticular Interactiva -->
+                    <div class="lenticular-stage px-2">
+                        <div class="lenticular-card relative w-full aspect-[4/4.2] rounded-2xl overflow-hidden bg-black cursor-ew-resize" data-id="${post.id}" data-progress="0.25" data-holo="${post.holo || currentHoloFilter}">
+                            <img src="${post.imgA}" alt="${post.labelA}" class="absolute inset-0 w-full h-full object-cover select-none pointer-events-none">
+                            <img src="${post.imgB}" alt="${post.labelB}" class="layer-b absolute inset-0 w-full h-full object-cover select-none pointer-events-none">
+                            <div class="ridges-overlay hidden lenticular-ridges absolute inset-0"></div>
+                            <div class="holo-sheen holo-${post.holo || currentHoloFilter} absolute inset-0"></div>
+
+                            <!-- Indicador A <-> B -->
+                            <div class="absolute bottom-3 inset-x-0 flex justify-center pointer-events-none">
+                                <div class="bg-black/65 backdrop-blur-md border border-white/15 rounded-full px-3 py-1 flex items-center gap-2 text-[10px] font-bold tracking-wider">
+                                    <span class="label-a text-neonCyan">${post.labelA}</span>
+                                    <div class="w-16 h-1 bg-white/25 rounded-full overflow-hidden relative">
+                                        <div class="progress-dot absolute top-0 bottom-0 w-4 bg-gradient-to-r from-neonCyan to-neonMagenta rounded-full" style="left: 18%"></div>
+                                    </div>
+                                    <span class="label-b text-neonMagenta">${post.labelB}</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Acciones y descripción -->
+                    <div class="px-3.5 pt-3 pb-3.5">
+                        <div class="flex items-center justify-between mb-2">
+                            <div class="flex items-center gap-3.5">
+                                <!-- Me gusta: Manitas pegando la tarjeta -->
+                                <button onclick="toggleLike(${post.id})" title="Pegar tarjeta (Me gusta)" class="btn-glue ${post.liked ? 'is-active text-neonCyan' : 'text-gray-300 hover:text-neonCyan'} flex items-center gap-1 text-xs font-bold transition-colors active:scale-95">
+                                    ${getGlueHandsSVG(post.liked)}
+                                    <span>${post.likes}</span>
+                                </button>
+
+                                <!-- No me gusta: Manitas rompiendo la tarjeta -->
+                                <button onclick="toggleDislike(${post.id})" title="Romper tarjeta (No me gusta)" class="btn-rip ${post.disliked ? 'is-active text-rose-500' : 'text-gray-400 hover:text-rose-400'} flex items-center gap-1 text-xs font-bold transition-colors active:scale-95">
+                                    ${getRipHandsSVG(post.disliked)}
+                                    <span>${post.dislikes || 0}</span>
+                                </button>
+
+                                <!-- Comentarios -->
+                                <button onclick="openCommentsModal(${post.id})" class="flex items-center gap-1.5 text-xs font-bold text-gray-300 hover:text-neonCyan transition-colors ml-1">
+                                    <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
+                                    </svg>
+                                    <span>${post.comments.length}</span>
+                                </button>
+                            </div>
+
+                            <!-- Compartir -->
+                            <button onclick="sharePost()" class="text-gray-400 hover:text-white transition-colors">
+                                <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
+                                </svg>
+                            </button>
+                        </div>
+
+                        <p class="text-xs text-gray-200 leading-relaxed">
+                            <span class="font-bold text-white mr-1">${post.handle}</span>${post.caption}
+                        </p>
+                    </div>
+                `;
+
+                container.appendChild(article);
+                const stage = article.querySelector('.lenticular-stage');
+                const card = article.querySelector('.lenticular-card');
+                attachLenticularListeners(stage);
+                applyLenticularEffect(card, 0.2);
+            });
+
+            renderProfile();
+        }
+
+        function renderProfile() {
+            const grid = document.getElementById('profile-grid');
+            const myPosts = posts.filter(p => p.isMine);
+            const totalLikes = myPosts.reduce((acc, p) => acc + p.likes, 0);
+
+            document.getElementById('profile-post-count').textContent = myPosts.length;
+            document.getElementById('profile-likes-count').textContent = totalLikes;
+
+            grid.innerHTML = '';
+            myPosts.forEach(post => {
+                const item = document.createElement('div');
+                item.className = 'lenticular-stage aspect-square rounded-2xl overflow-hidden bg-card border border-white/10 relative';
+                item.innerHTML = `
+                    <div class="lenticular-card w-full h-full relative" data-progress="0.2">
+                        <img src="${post.imgA}" class="absolute inset-0 w-full h-full object-cover">
+                        <img src="${post.imgB}" class="layer-b absolute inset-0 w-full h-full object-cover">
+                        <div class="ridges-overlay hidden lenticular-ridges absolute inset-0"></div>
+                        <div class="holo-sheen absolute inset-0"></div>
+                        <span class="absolute top-2 right-2 bg-black/60 text-[9px] font-bold px-2 py-0.5 rounded-full text-neonCyan border border-white/10">2 CARAS</span>
+                    </div>
+                `;
+                grid.appendChild(item);
+                attachLenticularListeners(item);
+                applyLenticularEffect(item.querySelector('.lenticular-card'), 0.2);
+            });
+        }
+
+        /* =====================================================================
+           6. INTERACCIONES: LIKES, DISLIKES, COMENTARIOS, TABS Y CREADOR
+        ===================================================================== */
+        function toggleLike(postId) {
+            const post = posts.find(p => p.id === postId);
+            if (!post) return;
+            if (post.liked) {
+                post.liked = false;
+                post.likes--;
+            } else {
+                post.liked = true;
+                post.likes++;
+                playStickSound();
+                if (post.disliked) {
+                    post.disliked = false;
+                    post.dislikes = Math.max(0, (post.dislikes || 1) - 1);
+                }
+            }
+            renderFeed();
+            const cardBtn = document.querySelector(`[onclick="toggleLike(${postId})"] svg`);
+            if (cardBtn && post.liked) cardBtn.classList.add('animate-glue');
+        }
+
+        function toggleDislike(postId) {
+            const post = posts.find(p => p.id === postId);
+            if (!post) return;
+            if (post.disliked) {
+                post.disliked = false;
+                post.dislikes = Math.max(0, (post.dislikes || 1) - 1);
+            } else {
+                post.disliked = true;
+                post.dislikes = (post.dislikes || 0) + 1;
+                playTearSound();
+                if (post.liked) {
+                    post.liked = false;
+                    post.likes = Math.max(0, post.likes - 1);
+                }
+            }
+            renderFeed();
+            const cardBtn = document.querySelector(`[onclick="toggleDislike(${postId})"] svg`);
+            if (cardBtn && post.disliked) cardBtn.classList.add('animate-rip');
+        }
+
+        function sharePost() {
+            showToast('Enlace del Flippo copiado ✨');
+        }
+
+        function switchTab(tab) {
+            const feedView = document.getElementById('view-feed');
+            const profileView = document.getElementById('view-profile');
+            const navFeed = document.getElementById('nav-feed');
+            const navProfile = document.getElementById('nav-profile');
+
+            if (tab === 'feed') {
+                feedView.classList.remove('hidden');
+                profileView.classList.add('hidden');
+                navFeed.className = 'flex flex-col items-center gap-1 text-neonCyan transition-colors p-2';
+                navProfile.className = 'flex flex-col items-center gap-1 text-gray-500 hover:text-white transition-colors p-2';
+            } else {
+                feedView.classList.add('hidden');
+                profileView.classList.remove('hidden');
+                navFeed.className = 'flex flex-col items-center gap-1 text-gray-500 hover:text-white transition-colors p-2';
+                navProfile.className = 'flex flex-col items-center gap-1 text-neonCyan transition-colors p-2';
+                renderProfile();
+            }
+        }
+
+        /* --- CREADOR DE FLIPPOS --- */
+        function openCreatorModal() {
+            document.getElementById('creator-modal').classList.remove('hidden');
+            document.getElementById('preview-img-a').src = uploadTemp.imgA;
+            document.getElementById('preview-img-b').src = uploadTemp.imgB;
+            const previewCard = document.querySelector('#creator-preview-wrapper .lenticular-card');
+            applyLenticularEffect(previewCard, 0.35);
+        }
+
+        function closeCreatorModal() {
+            document.getElementById('creator-modal').classList.add('hidden');
+        }
+
+        function handleImageUpload(event, side) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function (e) {
+                if (side === 'A') {
+                    uploadTemp.imgA = e.target.result;
+                    uploadTemp.hasA = true;
+                    document.getElementById('preview-img-a').src = e.target.result;
+                    document.getElementById('file-status-a').textContent = '✓ Foto A lista';
+                } else {
+                    uploadTemp.imgB = e.target.result;
+                    uploadTemp.hasB = true;
+                    document.getElementById('preview-img-b').src = e.target.result;
+                    document.getElementById('file-status-b').textContent = '✓ Foto B lista';
+                }
+                showToast(`Imagen ${side} cargada`);
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function publishFlippo() {
+            const caption = document.getElementById('creator-caption').value.trim() || '¡Mira mi nuevo Flippo interactivo! Inclina tu pantalla.';
+            const labelA = document.getElementById('creator-label-a').value.trim().toUpperCase() || 'A';
+            const labelB = document.getElementById('creator-label-b').value.trim().toUpperCase() || 'B';
+            const category = document.getElementById('creator-category').value;
+            const holo = document.getElementById('creator-holo').value || 'prism';
+
+            const newPost = {
+                id: Date.now(),
+                user: 'Creador Flippo',
+                handle: '@tu_perfil',
+                avatar: '🚀',
+                category: category,
+                holo: holo,
+                caption: caption,
+                labelA: labelA,
+                labelB: labelB,
+                imgA: uploadTemp.imgA,
+                imgB: uploadTemp.imgB,
+                likes: 1,
+                dislikes: 0,
+                liked: true,
+                disliked: false,
+                isMine: true,
+                comments: []
+            };
+
+            posts.unshift(newPost);
+            closeCreatorModal();
+            switchTab('feed');
+            renderFeed();
+            document.getElementById('main-scroll').scrollTop = 0;
+
+            // Resetear formulario
+            document.getElementById('creator-caption').value = '';
+            showToast('¡Flippo publicado en el feed! 🚀');
+        }
+
+        /* --- COMENTARIOS --- */
+        function openCommentsModal(postId) {
+            activeCommentPostId = postId;
+            renderCommentsList();
+            document.getElementById('comments-modal').classList.remove('hidden');
+        }
+
+        function closeCommentsModal() {
+            document.getElementById('comments-modal').classList.add('hidden');
+            activeCommentPostId = null;
+        }
+
+        function renderCommentsList() {
+            const post = posts.find(p => p.id === activeCommentPostId);
+            const list = document.getElementById('comments-list');
+            if (!post) return;
+
+            if (post.comments.length === 0) {
+                list.innerHTML = `<div class="text-center text-xs text-gray-500 py-8">Sé el primero en comentar este Flippo ✨</div>`;
+                return;
+            }
+
+            list.innerHTML = post.comments.map(c => `
+                <div class="bg-surface/60 border border-white/5 rounded-2xl p-3">
+                    <span class="text-xs font-bold text-neonCyan">${c.user}</span>
+                    <p class="text-xs text-gray-200 mt-0.5">${c.text}</p>
+                </div>
+            `).join('');
+        }
+
+        function submitComment(event) {
+            event.preventDefault();
+            const input = document.getElementById('comment-input');
+            const text = input.value.trim();
+            if (!text || !activeCommentPostId) return;
+
+            const post = posts.find(p => p.id === activeCommentPostId);
+            if (post) {
+                post.comments.push({ user: '@tu_perfil', text: text });
+                input.value = '';
+                renderCommentsList();
+                renderFeed();
+            }
+        }
+
+        /* --- TOAST --- */
+        let toastTimer = null;
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            toast.textContent = msg;
+            toast.classList.remove('opacity-0');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toast.classList.add('opacity-0');
+            }, 2200);
+        }
+
+        /* =====================================================================
+           7. INICIALIZACIÓN
+        ===================================================================== */
+        window.addEventListener('DOMContentLoaded', () => {
+            updateAuthUI();
+            renderFeed();
+            const previewWrapper = document.getElementById('creator-preview-wrapper');
+            attachLenticularListeners(previewWrapper);
+
+            // Desbloquear AudioContext en la primera interacción (iOS / Android)
+            const unlockAudio = () => {
+                ensureAudioContext();
+                document.removeEventListener('pointerdown', unlockAudio);
+                document.removeEventListener('touchstart', unlockAudio);
+            };
+            document.addEventListener('pointerdown', unlockAudio, { passive: true });
+            document.addEventListener('touchstart', unlockAudio, { passive: true });
+        });
+    </script>
+</body>
+</html>
